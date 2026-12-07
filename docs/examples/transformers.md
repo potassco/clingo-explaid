@@ -252,3 +252,63 @@ b(X) :- _body("YShYKQ==",(X,)).
 ```
 
 </div>
+
+## `TaggedRuleTransformer`
+
+The [`TaggedRuleTransformer`](../../reference/api/transformers#clingexplaid.transformers.TaggedRuleTransformer) adds a `_tag` atom to the body of every rule that is tagged with one of the selected tags.
+A rule is tagged by a comment of the form `% @tag_name` in front of it.
+Blank lines and other comments between a tag and its rule are ignored, and only the name of a tag is used to select it.
+A choice rule over all `_tag` atoms is added at the end, so they don't change the program's answer sets.
+The `assumptions` property returns the assumptions that set all `_tag` atoms to true, which makes it possible to find a MUS between the tagged rules.
+The `tag_location_lookup` maps every `_tag` atom to the location of its rule.
+
+```python
+import clingo
+
+from clingexplaid.transformers import TaggedRuleTransformer
+from clingexplaid.unsat import SubsetComputer
+
+PROGRAM = """
+% @removable
+a(1).
+% @removable
+b(X) :- a(X).
+% @removable
+c.
+:- b(1).
+"""
+
+tt = TaggedRuleTransformer(tags=["removable"])
+control = clingo.Control()
+control.add("base", [], tt.parse_string(PROGRAM))
+control.ground([("base", [])])
+
+# MUS containing _tag(soft,1) and _tag(soft,2)
+mus = SubsetComputer(control, tt.assumptions).mus()
+```
+
+<div class="grid" markdown>
+
+```clingo title="Original program"
+% @soft
+a(1).
+% @soft
+b(X) :- a(X).
+% @soft
+c.
+:- b(1).
+```
+
+```clingo title="Transformed program"
+#program base.
+% @soft
+a(1) :- _tag(soft,1).
+% @soft
+b(X) :- a(X); _tag(soft,2).
+% @soft
+c :- _tag(soft,3).
+#false :- b(1).
+{ _tag(soft,1); _tag(soft,2); _tag(soft,3) }. % Choice rule to allow all tagged atoms to become assumptions (_tag)
+```
+
+</div>
