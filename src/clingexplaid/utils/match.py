@@ -505,9 +505,8 @@ def match(expression: str, symbol: clingo.Symbol) -> Match | None:
 def main() -> None:
     """Test for exposition."""
     m = match("(,)", parse_term("(1,2)"))
-    assert (
-        m and not m.assignment
-    )  # TODO: does not match, probably a parser problem ('(_,_)' works instead of '(,)')  # pylint: disable=fixme
+    # TODO: does not match, probably a parser problem ('(_,_)' works instead of '(,)')  # pylint: disable=fixme
+    assert m and not m.assignment
     m = match("(#sup,#inf)", parse_term("(#sup,#inf)"))
     assert m
     m = match("f(X,(a))", parse_term("f(1,(a))"))
